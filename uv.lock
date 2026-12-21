@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -620,7 +620,6 @@ dev = [
     { name = "python-semantic-release" },
     { name = "ruff" },
     { name = "ty" },
-    { name = "uv" },
 ]
 
 [package.metadata]
@@ -645,7 +644,6 @@ dev = [
     { name = "python-semantic-release", specifier = ">=10.7.0" },
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "ty", specifier = ">=1.5.0" },
-    { name = "uv", specifier = ">=0.14.0" },
 ]
 
 [[package]]
