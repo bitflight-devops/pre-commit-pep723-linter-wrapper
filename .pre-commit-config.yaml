@@ -36,11 +36,6 @@ repos:
         args: [--fix, --exit-non-zero-on-fix]
       - id: ruff-format
         name: Format Python with ruff
-  - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.25.0
-    hooks:
-      - id: markdownlint-cli2
-        args: ["--fix"]
   # YAML/JSON formatting
   # pre-commit/mirrors-prettier is archived, so run prettier from npm directly.
   - repo: local
