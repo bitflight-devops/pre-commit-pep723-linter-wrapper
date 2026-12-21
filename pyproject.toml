@@ -66,6 +66,10 @@ dev = [
     "uv>=0.14.0",
 ]
 
+[tool.uv]
+# Also read by astral-sh/setup-uv in CI to pick the uv version.
+required-version = ">=0.14.0"
+
 [tool.ruff]
 target-version = "py312"
 line-length = 120

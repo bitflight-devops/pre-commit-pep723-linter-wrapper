@@ -73,8 +73,10 @@ def cli_executable(repo_root: Path) -> str:
     """Provide CLI command for subprocess execution.
 
     Tests: CLI executable resolution
-    How: Use `uv run pep723-loader` to execute from editable install
-    Why: Tests should work with editable install without full installation
+    How: Use `uv run --isolated pep723-loader` to execute from a throwaway environment
+    Why: The CLI installs each script's PEP 723 deps into the environment it runs in.
+        Running in the dev environment let one test's deps (e.g. an old uv) leak into
+        every later test.
 
     Args:
         repo_root: Repository root path fixture
@@ -82,7 +84,7 @@ def cli_executable(repo_root: Path) -> str:
     Returns:
         Command string to execute pep723-loader CLI
     """
-    return f"uv --directory {repo_root} run pep723-loader"
+    return f"uv --directory {repo_root} run --isolated pep723-loader"
 
 
 @pytest.fixture
@@ -204,7 +206,7 @@ def run_cli_command(
         CompletedProcess with exit code, stdout, stderr
     """
     # Build command list (split cli_executable which may contain multiple args)
-    # cli_executable format: "uv --directory /path run pep723-loader"
+    # cli_executable format: "uv --directory /path run --isolated pep723-loader"
     cmd_parts = cli_executable.split()
     cmd_parts.append(command)
     cmd_parts.extend(args)
@@ -512,7 +514,7 @@ class TestGroupC_PEP723DepsConflictingVersion:
         test_file = create_test_file(
             temp_test_dir,
             "c3_test.py",
-            pep723_deps=["uv>=0.5.0,<0.8.0"],  # Conflicts with project uv>=0.9.2
+            pep723_deps=["uv>=0.5.0,<0.8.0"],  # Conflicts with project uv>=0.14.0
             shebang=None,
         )
 
