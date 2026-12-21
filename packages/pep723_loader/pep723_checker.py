@@ -11,7 +11,7 @@ from collections.abc import Generator
 from pathlib import Path
 from shutil import which
 
-from git import InvalidGitRepositoryError, NoSuchPathError, Repo
+from git import Git, InvalidGitRepositoryError, NoSuchPathError, Repo
 
 PathStr = Path | str
 PathStrList = list[PathStr] | list[str] | list[Path]
@@ -108,10 +108,13 @@ class Pep723Checker:
         Yields:
             Path objects for files matching the pattern
         """
-        if root.is_dir() and (repo := self._get_git_repository(root)):
-            for item in map(Path, repo.git.ls_files().splitlines()):
-                if item.match(match_pattern) and not set(item.parts).isdisjoint(SKIP_DIRS):
-                    yield item
+        if root.is_dir() and self._get_git_repository(root):
+            # Run git in `root`: it then lists files under `root`, relative to it.
+            # Tracked files plus untracked ones that .gitignore does not exclude.
+            listed = Git(root).ls_files("--cached", "--others", "--exclude-standard")
+            for item in map(Path, listed.splitlines()):
+                if item.match(match_pattern) and set(item.parts).isdisjoint(exclude):
+                    yield root / item
         else:
             for item in root.iterdir():
                 if item.name in exclude:
