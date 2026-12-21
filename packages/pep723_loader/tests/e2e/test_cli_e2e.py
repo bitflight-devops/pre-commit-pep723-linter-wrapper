@@ -73,8 +73,10 @@ def cli_executable(repo_root: Path) -> str:
     """Provide CLI command for subprocess execution.
 
     Tests: CLI executable resolution
-    How: Use `uv run pep723-loader` to execute from editable install
-    Why: Tests should work with editable install without full installation
+    How: Use `uv run --isolated pep723-loader` to execute from a throwaway environment
+    Why: The CLI installs each script's PEP 723 deps into the environment it runs in.
+        Running in the dev environment let one test's deps (e.g. an old uv) leak into
+        every later test.
 
     Args:
         repo_root: Repository root path fixture
@@ -82,7 +84,7 @@ def cli_executable(repo_root: Path) -> str:
     Returns:
         Command string to execute pep723-loader CLI
     """
-    return f"uv --directory {repo_root} run pep723-loader"
+    return f"uv --directory {repo_root} run --isolated pep723-loader"
 
 
 @pytest.fixture
@@ -204,7 +206,7 @@ def run_cli_command(
         CompletedProcess with exit code, stdout, stderr
     """
     # Build command list (split cli_executable which may contain multiple args)
-    # cli_executable format: "uv --directory /path run pep723-loader"
+    # cli_executable format: "uv --directory /path run --isolated pep723-loader"
     cmd_parts = cli_executable.split()
     cmd_parts.append(command)
     cmd_parts.extend(args)
@@ -512,7 +514,7 @@ class TestGroupC_PEP723DepsConflictingVersion:
         test_file = create_test_file(
             temp_test_dir,
             "c3_test.py",
-            pep723_deps=["uv>=0.5.0,<0.8.0"],  # Conflicts with project uv>=0.9.2
+            pep723_deps=["uv>=0.5.0,<0.8.0"],  # An old uv: must not leak into other tests
             shebang=None,
         )
 
@@ -942,3 +944,33 @@ class TestExitCodePropagation:
             f"stdout: {result.stdout}\n"
             f"stderr: {result.stderr}"
         )
+
+
+class TestInstallTarget:
+    """Script dependencies go into the environment of the wrapped command (issue #66)."""
+
+    def test_installs_into_wrapped_commands_environment(self, cli_executable: str, temp_test_dir: Path) -> None:
+        """The wrapped command's own virtual environment receives the script dependencies.
+
+        Tests: Install target selection
+        How: Wrap the python of a separate venv and run a script that imports its PEP 723 dependency
+        Why: With `uv tool install`, or any linter in another venv, deps installed elsewhere are invisible
+
+        Args:
+            cli_executable: CLI command fixture
+            temp_test_dir: Temporary test directory fixture
+        """
+        # Arrange
+        linter_env = temp_test_dir / "linter-env"
+        subprocess.run(["uv", "venv", "-q", str(linter_env)], check=True)
+        script = temp_test_dir / "uses_dep.py"
+        script.write_text(
+            '# /// script\n# dependencies = ["six"]\n# ///\nimport six\n\nprint(six.__name__)\n', encoding="utf-8"
+        )
+
+        # Act
+        result = run_cli_command(cli_executable, str(linter_env / "bin" / "python"), [str(script)], cwd=temp_test_dir)
+
+        # Assert
+        assert result.returncode == 0, f"stdout: {result.stdout}\nstderr: {result.stderr}"
+        assert result.stdout.strip() == "six"
