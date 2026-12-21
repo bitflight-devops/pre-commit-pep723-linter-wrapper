@@ -1,7 +1,11 @@
-# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
-# `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit Agent `model` and spawn `general-purpose`). Alias entries in a panel list still count toward its fan-out.
+# pstack model configuration. One line per role. Delete a line to fall back to the skill default
+
+# `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit Agent `model` and spawn `general-purpose`). Alias entries in a panel list still count toward its fan-out
+
 # defaults: 3
+
 # budget: medium (high)
+
 feature, refactoring: opus high
 bug-fix: opus high
 perf-issue: opus high
