@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from pep723_loader.pep723_checker import Pep723Checker
 
 SCRIPT = """\
