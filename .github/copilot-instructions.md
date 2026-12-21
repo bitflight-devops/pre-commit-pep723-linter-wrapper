@@ -70,7 +70,7 @@ packages/pep723_loader/
 
 ## CI/CD Workflows
 
-**auto-publish.yml** (on push to `main`): Bumps version → builds → publishes to PyPI via OIDC → creates GitHub release. Uses `astral-sh/setup-uv@v7`, requires `pypi` environment.
+**auto-publish.yml** (on push to `main`): Bumps version → builds → publishes to PyPI via OIDC → creates GitHub release. Uses `astral-sh/setup-uv@v10`, requires `pypi` environment.
 
 **zizmor.yml** (on push/PR): Scans workflows for security issues.
 
