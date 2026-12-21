@@ -23,6 +23,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+from shutil import which
 from typing import Annotated
 
 import typer
@@ -34,6 +35,33 @@ app = typer.Typer(
     help="Wrap linters/tools to auto-install PEP 723 dependencies before execution",
     add_completion=False,
 )
+
+
+def command_python(command: str) -> Path | None:
+    """Find the Python of the virtual environment that ``command`` runs from.
+
+    Script dependencies must land where the wrapped linter imports from. A linter
+    installed by ``uv tool install``, ``uvx``, or into a project lives in a virtual
+    environment, so its binary sits next to that environment's ``python``.
+
+    Args:
+        command: The wrapped command, as a name on PATH or a path
+
+    Returns:
+        The environment's python, or None when ``command`` is not in a virtual environment
+    """
+    found = which(command)
+    if not found:
+        return None
+    path = Path(found).absolute()
+    # Check the path as found first: a venv's own python is a symlink out of the venv.
+    # Then follow symlinks: `uv tool install` links the tool's binary onto PATH.
+    for bin_dir in (path.parent, path.resolve().parent):
+        if (bin_dir.parent / "pyvenv.cfg").is_file():
+            for name in ("python", "python.exe"):
+                if (bin_dir / name).exists():
+                    return bin_dir / name
+    return None
 
 
 @app.command(context_settings={"allow_interspersed_args": False})
@@ -83,9 +111,15 @@ def run(
             # Get full uv path to satisfy S607
             uv_path = checker.resolve_uv()
 
-            # Pipe to uv pip install -r -
+            # Install next to the wrapped command when it lives in a virtual environment.
+            # Otherwise uv picks the environment: VIRTUAL_ENV, then a .venv in the cwd.
+            target = command_python(command)
+            python_args = ["--python", str(target)] if target else []
             install_result = subprocess.run(
-                [uv_path, "pip", "install", "--quiet", "-r", "-"], input=requirements_text, text=True, check=False
+                [uv_path, "pip", "install", "--quiet", *python_args, "-r", "-"],
+                input=requirements_text,
+                text=True,
+                check=False,
             )
 
             # If installation fails, exit with install error code

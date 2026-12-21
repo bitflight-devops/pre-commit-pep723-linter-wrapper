@@ -102,6 +102,18 @@ uv run pep723-loader mypy scripts/
 
 `pep723-loader` installs the script dependencies into the project environment, where `mypy` runs.
 
+## Install it as a command
+
+To run `pep723-loader` from any folder, install it and your linter with `uv tool install`:
+
+```bash
+uv tool install pep723-loader
+uv tool install mypy
+pep723-loader mypy fetch.py
+```
+
+`pep723-loader` installs the script dependencies into the environment of `mypy`, so `mypy` sees them.
+
 ## Command reference
 
 ```text
@@ -116,7 +128,7 @@ Before it runs `COMMAND`, `pep723-loader` checks each argument that names an exi
 - A `.py` file is read for a PEP 723 block.
 - A folder is searched for `.py` files. In a git repository, the search covers tracked files and untracked files that `.gitignore` does not exclude. It skips `.venv`, `node_modules`, `__pycache__`, `.git`, and tool cache folders.
 
-The dependencies of every script found go into one `uv pip install` call, in the environment that `uv` finds from where you run the command. Then `COMMAND` runs, and `pep723-loader` exits with the exit code of `COMMAND`. If the install fails, `pep723-loader` exits with the exit code of `uv pip install` and does not run `COMMAND`.
+The dependencies of every script found go into one `uv pip install` call. When `COMMAND` runs from a virtual environment, such as a project `.venv`, a `uvx` environment, or a `uv tool install` environment, the dependencies go into that environment. Otherwise uv picks the environment: the one in `VIRTUAL_ENV`, then a `.venv` in the current folder. Then `COMMAND` runs, and `pep723-loader` exits with the exit code of `COMMAND`. If the install fails, `pep723-loader` exits with the exit code of `uv pip install` and does not run `COMMAND`.
 
 Scripts without a PEP 723 block, and arguments that are not paths, are passed through without an install step.
 
@@ -124,11 +136,11 @@ Scripts without a PEP 723 block, and arguments that are not paths, are passed th
 
 ### `No virtual environment found`
 
-uv found no environment to install into. Run through `uvx` or `uv run --with` as shown above, or create one with `uv venv`. Installing `pep723-loader` with `uv tool install` gives this error. See [issue #66](https://github.com/bitflight-devops/pre-commit-pep723-linter-wrapper/issues/66).
+`COMMAND` is not in a virtual environment, for example a system-wide `/usr/bin/mypy`, and uv found no environment to install into. Run through `uvx` or `uv run --with` as shown above, install the linter with `uv tool install`, or create an environment with `uv venv`.
 
 ### The linter still reports a missing import
 
-The linter must run in the same environment that received the dependencies. Install the linter with `--with` in the same `uvx` or `uv run` command as `pep723-loader`, or add both to the same project.
+`pep723-loader` picks the environment from the folder that holds the `COMMAND` binary. If `COMMAND` starts a Python from a different environment, the dependencies land in the wrong one. Install the linter in one of the ways shown above.
 
 ## Requirements
 

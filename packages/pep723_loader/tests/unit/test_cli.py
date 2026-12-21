@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from pep723_loader.cli import app
+from pep723_loader.cli import app, command_python
 from typer.testing import CliRunner
 
 if TYPE_CHECKING:
@@ -672,3 +672,75 @@ class TestTypeHints:
                         or return_ann_str == "<class 'NoneType'>"
                         or return_ann_str == "None"
                     ), f"Test method {test_class.__name__}.{name} should have -> None return type, got {return_ann_str}"
+
+
+def _make_executable(path: Path) -> Path:
+    """Create an empty executable file at ``path``.
+
+    Args:
+        path: File to create
+
+    Returns:
+        The created path
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+class TestCommandPython:
+    """command_python finds the venv python that a wrapped command runs from (issue #66)."""
+
+    def test_follows_uv_tool_symlink_to_tool_env(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A linter linked onto PATH by `uv tool install` resolves to its tool environment's python.
+
+        Args:
+            tmp_path: Pytest temporary directory fixture
+            monkeypatch: Pytest monkeypatch fixture
+        """
+        # Arrange
+        tool_env = tmp_path / "tools" / "mypy"
+        (tool_env / "pyvenv.cfg").parent.mkdir(parents=True)
+        (tool_env / "pyvenv.cfg").write_text("", encoding="utf-8")
+        _make_executable(tool_env / "bin" / "python")
+        linter = _make_executable(tool_env / "bin" / "mypy")
+        path_dir = tmp_path / "local-bin"
+        path_dir.mkdir()
+        (path_dir / "mypy").symlink_to(linter)
+        monkeypatch.setenv("PATH", str(path_dir))
+
+        # Act
+        python = command_python("mypy")
+
+        # Assert
+        assert python == tool_env / "bin" / "python"
+
+    def test_none_outside_a_venv(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A system-wide linter gets no --python, so uv's normal environment lookup applies.
+
+        Args:
+            tmp_path: Pytest temporary directory fixture
+            monkeypatch: Pytest monkeypatch fixture
+        """
+        # Arrange
+        usr_bin = tmp_path / "usr" / "bin"
+        _make_executable(usr_bin / "python")
+        _make_executable(usr_bin / "mypy")
+        monkeypatch.setenv("PATH", str(usr_bin))
+
+        # Act / Assert
+        assert command_python("mypy") is None
+
+    def test_none_for_unknown_command(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """A command that is not on PATH gets no --python.
+
+        Args:
+            monkeypatch: Pytest monkeypatch fixture
+            tmp_path: Pytest temporary directory fixture
+        """
+        # Arrange
+        monkeypatch.setenv("PATH", str(tmp_path))
+
+        # Act / Assert
+        assert command_python("no-such-linter") is None

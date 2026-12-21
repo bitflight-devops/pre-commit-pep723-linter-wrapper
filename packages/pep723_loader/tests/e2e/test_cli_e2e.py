@@ -944,3 +944,33 @@ class TestExitCodePropagation:
             f"stdout: {result.stdout}\n"
             f"stderr: {result.stderr}"
         )
+
+
+class TestInstallTarget:
+    """Script dependencies go into the environment of the wrapped command (issue #66)."""
+
+    def test_installs_into_wrapped_commands_environment(self, cli_executable: str, temp_test_dir: Path) -> None:
+        """The wrapped command's own virtual environment receives the script dependencies.
+
+        Tests: Install target selection
+        How: Wrap the python of a separate venv and run a script that imports its PEP 723 dependency
+        Why: With `uv tool install`, or any linter in another venv, deps installed elsewhere are invisible
+
+        Args:
+            cli_executable: CLI command fixture
+            temp_test_dir: Temporary test directory fixture
+        """
+        # Arrange
+        linter_env = temp_test_dir / "linter-env"
+        subprocess.run(["uv", "venv", "-q", str(linter_env)], check=True)
+        script = temp_test_dir / "uses_dep.py"
+        script.write_text(
+            '# /// script\n# dependencies = ["six"]\n# ///\nimport six\n\nprint(six.__name__)\n', encoding="utf-8"
+        )
+
+        # Act
+        result = run_cli_command(cli_executable, str(linter_env / "bin" / "python"), [str(script)], cwd=temp_test_dir)
+
+        # Assert
+        assert result.returncode == 0, f"stdout: {result.stdout}\nstderr: {result.stderr}"
+        assert result.stdout.strip() == "six"
