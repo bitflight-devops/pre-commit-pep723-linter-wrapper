@@ -7,7 +7,7 @@ authors = [{ name = "Jamie Nelson", email = "jamie@bitflight.io" }]
 maintainers = [{ name = "Jamie Nelson", email = "jamie@bitflight.io" }]
 license = { text = "Apache License 2.0" }
 classifiers = [
-	"Development Status :: 4 - Beta",
+	"Development Status :: 5 - Production/Stable",
 	"Intended Audience :: Developers",
 	"License :: Public Domain",
 	"Operating System :: POSIX :: Linux",
