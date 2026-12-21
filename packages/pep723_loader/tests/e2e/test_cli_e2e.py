@@ -514,7 +514,7 @@ class TestGroupC_PEP723DepsConflictingVersion:
         test_file = create_test_file(
             temp_test_dir,
             "c3_test.py",
-            pep723_deps=["uv>=0.5.0,<0.8.0"],  # Conflicts with project uv>=0.14.0
+            pep723_deps=["uv>=0.5.0,<0.8.0"],  # An old uv: must not leak into other tests
             shebang=None,
         )
 

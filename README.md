@@ -133,7 +133,7 @@ The linter must run in the same environment that received the dependencies. Inst
 ## Requirements
 
 - Python 3.12 or newer. CI tests 3.12, 3.13, 3.14, and 3.15.
-- [uv](https://docs.astral.sh/uv/) to run the `uvx` and `uv run` commands above. `pep723-loader` installs its own copy of uv 0.14.0 or newer to install script dependencies.
+- [uv](https://docs.astral.sh/uv/) 0.12.0 or newer. `pep723-loader` uses the uv that runs it, or else the `uv` on your `PATH`.
 
 ## Related projects
 

@@ -90,3 +90,56 @@ class TestDirectoryInGitRepo:
 
         # Assert
         assert requirements == set()
+
+
+class TestResolveUv:
+    """resolve_uv finds the uv that is running us, then uv on PATH."""
+
+    def test_prefers_uv_env_var(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Under `uv run` or `uvx`, the UV variable names the running uv binary.
+
+        Args:
+            tmp_path: Pytest temporary directory fixture
+            monkeypatch: Pytest monkeypatch fixture
+        """
+        # Arrange
+        uv_bin = tmp_path / "uv"
+        uv_bin.touch()
+        monkeypatch.setenv("UV", str(uv_bin))
+        monkeypatch.setattr("pep723_loader.pep723_checker.which", lambda _: "/elsewhere/uv")
+
+        # Act
+        resolved = Pep723Checker([]).resolve_uv()
+
+        # Assert
+        assert resolved == uv_bin
+
+    def test_falls_back_to_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Without UV set, uv is looked up on PATH.
+
+        Args:
+            monkeypatch: Pytest monkeypatch fixture
+        """
+        # Arrange
+        monkeypatch.delenv("UV", raising=False)
+        monkeypatch.setattr("pep723_loader.pep723_checker.which", lambda _: "/usr/bin/uv")
+
+        # Act
+        resolved = Pep723Checker([]).resolve_uv()
+
+        # Assert
+        assert resolved == Path("/usr/bin/uv")
+
+    def test_errors_when_uv_missing(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Without UV set and without uv on PATH, the error says how to get uv.
+
+        Args:
+            monkeypatch: Pytest monkeypatch fixture
+        """
+        # Arrange
+        monkeypatch.delenv("UV", raising=False)
+        monkeypatch.setattr("pep723_loader.pep723_checker.which", lambda _: None)
+
+        # Act / Assert
+        with pytest.raises(RuntimeError, match=r"docs\.astral\.sh/uv"):
+            Pep723Checker([]).resolve_uv()

@@ -166,31 +166,23 @@ class Pep723Checker:
         return sorted(set(normalized))
 
     def resolve_uv(self) -> Path:
-        """Resolve the uv path."""
-        if not self._uv_path:
-            import importlib.util
-            import sys
+        """Find the uv binary to install script dependencies with.
 
-            # Check if uv package is available
-            if importlib.util.find_spec("uv") is not None:
-                # uv package installed - look for binary in venv
-                uv_bin = Path(sys.prefix) / "bin" / "uv"
-                if uv_bin.exists():
-                    self._uv_path = uv_bin
-                else:
-                    # Fallback to PATH if binary not in expected location
-                    uv_path_str = which("uv")
-                    if not uv_path_str:
-                        msg = "uv binary not found in venv or PATH"
-                        raise RuntimeError(msg)
-                    self._uv_path = Path(uv_path_str)
-            else:
-                # uv package not installed - look in PATH
-                uv_path_str = which("uv")
-                if not uv_path_str:
-                    msg = "uv not found - install with: pip install uv"
-                    raise RuntimeError(msg)
-                self._uv_path = Path(uv_path_str)
+        `uv run` and `uvx` set the UV variable to the uv that is running us, so that
+        one wins. Otherwise uv is looked up on PATH.
+
+        Returns:
+            Path to the uv binary
+
+        Raises:
+            RuntimeError: uv is neither in the UV variable nor on PATH
+        """
+        if not self._uv_path:
+            uv = os.environ.get("UV") or which("uv")
+            if not uv:
+                msg = "uv not found. Install it: https://docs.astral.sh/uv/getting-started/installation/"
+                raise RuntimeError(msg)
+            self._uv_path = Path(uv)
         return self._uv_path
 
     def _execute_uv_export(self, script_path: Path) -> str | None:
