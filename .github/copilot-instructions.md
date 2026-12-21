@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**PEP 723 Loader** auto-installs [PEP 723](https://peps.python.org/pep-0723/) inline script dependencies before running linters (mypy, ruff, basedpyright). Small Python 3.10+ project (~500 LOC) using uv for builds/deps, monorepo in `packages/pep723_loader/`.
+**PEP 723 Loader** auto-installs [PEP 723](https://peps.python.org/pep-0723/) inline script dependencies before running linters (mypy, ruff, basedpyright). Small Python 3.12+ project (~500 LOC) using uv for builds/deps, monorepo in `packages/pep723_loader/`.
 
 **CRITICAL**: Install `uv` first: `pip install uv`
 
@@ -85,7 +85,7 @@ packages/pep723_loader/
 
 ## Code Conventions
 
-- Python 3.10+ (use `|` for unions, not `Union`)
+- Python 3.12+ (use `|` for unions, not `Union`)
 - Full type hints
 - Google-style docstrings, 120 char lines
 - Path objects over strings

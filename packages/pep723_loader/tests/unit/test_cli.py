@@ -399,7 +399,7 @@ class TestErrorHandling:
     """
 
     def test_non_existent_file(
-        self, cli_runner: CliRunner, mock_uv_path: Path, mock_successful_subprocess: MockerFixture
+        self, cli_runner: CliRunner, mock_uv_path: Path, mock_successful_subprocess: MockerFixture, tmp_path: Path
     ) -> None:
         """Test CLI with non-existent file path.
 
@@ -411,9 +411,10 @@ class TestErrorHandling:
             cli_runner: Typer CLI runner fixture
             mock_uv_path: Mock UV binary path fixture
             mock_successful_subprocess: Mock subprocess fixture
+            tmp_path: Pytest temporary directory fixture
         """
         # Arrange
-        fake_file = "/tmp/does_not_exist_12345.py"  # noqa: S108
+        fake_file = str(tmp_path / "does_not_exist.py")
 
         # Act
         result = cli_runner.invoke(app, ["mypy", fake_file])

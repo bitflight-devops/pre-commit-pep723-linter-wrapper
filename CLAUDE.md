@@ -82,7 +82,7 @@ The tool integrates with pre-commit via local hooks in `.pre-commit-config.yaml`
 
 ## Code Conventions
 
-- Python 3.10+ with full type hints
+- Python 3.12+ with full type hints
 - Google-style docstrings (enforced by ruff)
 - Tests follow AAA pattern with pytest-mock
 - Line length: 120 characters

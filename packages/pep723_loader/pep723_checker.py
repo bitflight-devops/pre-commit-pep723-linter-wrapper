@@ -11,7 +11,7 @@ from collections.abc import Generator
 from pathlib import Path
 from shutil import which
 
-from git import InvalidGitRepositoryError, Repo
+from git import InvalidGitRepositoryError, NoSuchPathError, Repo
 
 PathStr = Path | str
 PathStrList = list[PathStr] | list[str] | list[Path]
@@ -60,7 +60,7 @@ class Pep723Checker:
 
     @property
     def requirements_set(self) -> RequirementsSet:
-        """Get the set of requirements extracted from scripts.
+        """Set of requirements extracted from scripts.
 
         Returns:
             Set of requirement strings from successful `uv export` executions
@@ -90,7 +90,7 @@ class Pep723Checker:
         try:
             # Try to find repo from the path
             return Repo(path, search_parent_directories=True)
-        except (InvalidGitRepositoryError, Exception):
+        except (InvalidGitRepositoryError, NoSuchPathError):
             return None
 
     def get_all_items(

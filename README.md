@@ -134,7 +134,7 @@ The `--with` packages are ephemeral - they're not installed into your project's 
 
 ## Requirements
 
-- Python 3.10+
+- Python 3.12+
 - [uv](https://github.com/astral-sh/uv) (used for dependency extraction and installation)
 
 ## Related Projects
